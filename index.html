@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Flow | Gestão Inteligente</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .glass-header {
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+        }
+
+        .tab-active-entrada { 
+            background-color: #ecfdf5;
+            color: #059669;
+            border: 2px solid #10b981;
+        }
+
+        .tab-active-saida { 
+            background-color: #fef2f2;
+            color: #dc2626;
+            border: 2px solid #ef4444;
+        }
+
+        .animate-pop {
+            animation: pop 0.3s ease-out;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+    <header class="glass-header text-white pt-12 pb-24 px-6 rounded-b-[2.5rem] shadow-2xl relative overflow-hidden">
+        <div class="max-w-md mx-auto relative z-10">
+            <div class="flex justify-between items-center mb-8">
+                <span class="bg-white/10 px-4 py-1 rounded-full text-xs font-bold tracking-widest backdrop-blur-md">FINANCE FLOW</span>
+                <button onclick="limparTudo()" class="text-white/50 hover:text-white transition-colors">
+                    <i class="fas fa-rotate"></i>
+                </button>
+            </div>
+            
+            <p class="text-indigo-100/70 text-sm font-medium mb-1">Saldo Disponível</p>
+            <h2 id="saldo-total" class="text-4xl font-extrabold tracking-tight tracking-tight">R$ 0,00</h2>
+            
+            <div class="grid grid-cols-2 gap-4 mt-8">
+                <div class="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/5">
+                    <p class="text-[10px] uppercase font-bold text-emerald-300">Entradas</p>
+                    <p id="resumo-entrada" class="text-lg font-bold text-white">R$ 0,00</p>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/5">
+                    <p class="text-[10px] uppercase font-bold text-rose-300">Saídas</p>
+                    <p id="resumo-saida" class="text-lg font-bold text-white">R$ 0,00</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto px-4 -mt-10 mb-10">
+        
+        <section class="bg-white rounded-[2rem] shadow-xl p-6 border border-slate-100 mb-8">
+            <div class="flex gap-3 mb-6">
+                <button onclick="mudarTipo('entrada')" id="tab-entrada" 
+                    class="flex-1 py-3 rounded-xl font-bold text-sm transition-all tab-active-entrada">
+                    <i class="fas fa-plus-circle mr-2"></i>Entrada
+                </button>
+                <button onclick="mudarTipo('saida')" id="tab-saida" 
+                    class="flex-1 py-3 rounded-xl font-bold text-sm text-slate-400 bg-slate-50 transition-all">
+                    <i class="fas fa-minus-circle mr-2"></i>Saída
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div class="relative">
+                    <label class="text-[10px] font-extrabold text-slate-400 uppercase absolute left-4 top-2">O que é?</label>
+                    <input type="text" id="desc" placeholder="Venda, Aluguel, Almoço..." 
+                        class="w-full pt-6 pb-3 px-4 bg-slate-50 rounded-xl font-semibold outline-none focus:ring-2 focus:ring-indigo-500/20 border-none">
+                </div>
+
+                <div class="relative">
+                    <label class="text-[10px] font-extrabold text-slate-400 uppercase absolute left-4 top-2">Quanto?</label>
+                    <div class="flex items-center bg-slate-50 rounded-xl">
+                        <span class="pl-4 pt-4 pb-2 font-bold text-slate-400 text-lg">R$</span>
+                        <input type="number" id="valor" placeholder="0,00" 
+                            class="w-full pt-6 pb-3 pr-4 bg-transparent text-xl font-extrabold outline-none border-none">
+                    </div>
+                </div>
+
+                <button onclick="adicionar()" id="btn-add" class="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-xl shadow-lg shadow-emerald-200 transition-all active:scale-95">
+                    LANÇAR ENTRADA
+                </button>
+            </div>
+        </section>
+
+        <section>
+            <div class="flex items-center justify-between mb-4 px-2">
+                <h3 class="font-extrabold text-slate-800 tracking-tight italic">HISTÓRICO</h3>
+                <span id="contador" class="bg-slate-200 text-slate-600 text-[10px] font-black px-2 py-1 rounded-md">0 ITENS</span>
+            </div>
+            
+            <div id="lista" class="space-y-3">
+                </div>
+        </section>
+    </main>
+
+    <script>
+        let tipo = 'entrada';
+        let dados = JSON.parse(localStorage.getItem('finance_flow_db')) || [];
+
+        function mudarTipo(novoTipo) {
+            tipo = novoTipo;
+            const tE = document.getElementById('tab-entrada');
+            const tS = document.getElementById('tab-saida');
+            const btn = document.getElementById('btn-add');
+
+            if (tipo === 'entrada') {
+                tE.className = "flex-1 py-3 rounded-xl font-bold text-sm transition-all tab-active-entrada";
+                tS.className = "flex-1 py-3 rounded-xl font-bold text-sm text-slate-400 bg-slate-50 transition-all";
+                btn.className = "w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-xl shadow-lg shadow-emerald-200 transition-all active:scale-95";
+                btn.innerText = "LANÇAR ENTRADA";
+            } else {
+                tS.className = "flex-1 py-3 rounded-xl font-bold text-sm transition-all tab-active-saida";
+                tE.className = "flex-1 py-3 rounded-xl font-bold text-sm text-slate-400 bg-slate-50 transition-all";
+                btn.className = "w-full py-4 bg-rose-500 hover:bg-rose-600 text-white font-black rounded-xl shadow-lg shadow-rose-200 transition-all active:scale-95";
+                btn.innerText = "LANÇAR SAÍDA";
+            }
+        }
+
+        function adicionar() {
+            const dInput = document.getElementById('desc');
+            const vInput = document.getElementById('valor');
+            const v = parseFloat(vInput.value);
+
+            if (!dInput.value || isNaN(v) || v <= 0) return alert("Preencha descrição e valor!");
+
+            const item = {
+                id: Date.now(),
+                desc: dInput.value,
+                valor: v,
+                tipo: tipo,
+                data: new Date().toLocaleDateString('pt-BR', {day: '2-digit', month: 'short'})
+            };
+
+            dados.unshift(item);
+            dInput.value = '';
+            vInput.value = '';
+            salvar();
+        }
+
+        function excluir(id) {
+            dados = dados.filter(i => i.id !== id);
+            salvar();
+        }
+
+        function limparTudo() {
+            if(confirm("Deseja apagar todos os dados?")) {
+                dados = [];
+                salvar();
+            }
+        }
+
+        function salvar() {
+            localStorage.setItem('finance_flow_db', JSON.stringify(dados));
+            render();
+        }
+
+        function formatar(v) {
+            return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function render() {
+            const lista = document.getElementById('lista');
+            const saldoTotal = document.getElementById('saldo-total');
+            const resumoE = document.getElementById('resumo-entrada');
+            const resumoS = document.getElementById('resumo-saida');
+            const contador = document.getElementById('contador');
+
+            lista.innerHTML = '';
+            let sTotal = 0, sE = 0, sS = 0;
+
+            dados.forEach(i => {
+                const isE = i.tipo === 'entrada';
+                sTotal += isE ? i.valor : -i.valor;
+                if(isE) sE += i.valor; else sS += i.valor;
+
+                lista.innerHTML += `
+                    <div class="bg-white p-4 rounded-2xl flex items-center justify-between shadow-sm border border-slate-100 animate-pop">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center ${isE ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}">
+                                <i class="fas ${isE ? 'fa-plus' : 'fa-minus'} text-xs"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-700 text-sm capitalize">${i.desc}</h4>
+                                <p class="text-[10px] text-slate-400 font-bold uppercase">${i.data}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <span class="font-extrabold text-sm ${isE ? 'text-emerald-500' : 'text-rose-500'}">
+                                ${isE ? '+' : '-'} ${formatar(i.valor)}
+                            </span>
+                            <button onclick="excluir(${i.id})" class="text-slate-300 hover:text-rose-500 transition-all">
+                                <i class="fas fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if(dados.length === 0) {
+                lista.innerHTML = `<div class="text-center py-10">
+                    <i class="fas fa-box-open text-slate-200 text-4xl mb-2"></i>
+                    <p class="text-slate-400 text-xs font-bold">HISTÓRICO VAZIO</p>
+                </div>`;
+            }
+
+            saldoTotal.innerText = formatar(sTotal);
+            resumoE.innerText = formatar(sE);
+            resumoS.innerText = formatar(sS);
+            contador.innerText = `${dados.length} ITENS`;
+        }
+
+        render();
+    </script>
+</body>
+</html>
+
